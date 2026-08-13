@@ -1,9 +1,11 @@
 {
-  "name": "Generátor matematiky",
+  "name": "Matematika - Sčítanie a odčitanie",
   "short_name": "Matematika",
-  "description": "Nástroj na generovanie príkladov pod sebou.",
+  "version": "1.2.2",
+  "description": "Nástroj na generovanie príkladov pod sebou. Učitelia môžu generovať príklady pre žiakov a zdieľať ich.",
   "start_url": "./index.html",
   "display": "standalone",
+  "vendor": "Martin Fox",
   "background_color": "#121212",
   "theme_color": "#121212",
   "icons": [
