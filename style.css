@@ -1,0 +1,262 @@
+/**
+ * Matematika CSS - v1.0.0
+ * Hlavná farebná schéma je prispôsobená pre tmavý režim a OLED displeje.
+ */
+
+:root {
+  /* Základné premenné */
+  --bg-main: #121212;
+  --bg-card: #1e1e1e;
+  --accent: #ff6d00;
+  --accent-dim: rgba(255, 109, 0, 0.15);
+  --text-main: #ffffff;
+  --text-muted: #a0a0a0;
+  --border: #333333;
+}
+
+/* ==========================================================================
+   Base styles
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  margin: 0;
+  padding: 16px;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+h1 {
+  text-align: center;
+  color: var(--accent);
+  font-size: 28px;
+  margin-bottom: 24px;
+}
+h2 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.card {
+  background-color: var(--bg-card);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+
+.form-group {
+  margin-bottom: 24px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   Inputs & Controls
+   ========================================================================== */
+input[type="number"],
+input[type="text"] {
+  width: 100%;
+  padding: 16px;
+  background-color: var(--bg-main);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-main);
+  font-size: 18px;
+  box-sizing: border-box;
+  transition: border-color 0.3s;
+  outline: none;
+}
+input[type="number"]:focus,
+input[type="text"]:focus {
+  border-color: var(--accent);
+}
+
+/* --- ČIPY (Segmented Controls) - upravené na GRID pre 3 stĺpce --- */
+.chip-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); /* Garantuje 3 rovnaké stĺpce aj na mobile */
+  gap: 8px; /* Menšia medzera kvôli priestoru na mobile */
+}
+
+.chip-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 4px; /* Menší padding na šírku */
+  background-color: var(--bg-main);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 14px; /* O niečo menší font */
+  font-weight: 600;
+  color: var(--text-main);
+  transition: all 0.2s;
+  text-align: center;
+  margin: 0;
+}
+.chip-label input {
+  display: none;
+}
+.chip-label:has(input:checked) {
+  background-color: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   Checkboxes & Buttons
+   ========================================================================== */
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background-color: var(--bg-main);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  color: var(--text-main);
+}
+.checkbox-label input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+  margin: 0;
+}
+.checkbox-label:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.btn-primary {
+  width: 100%;
+  background-color: var(--accent);
+  color: #000;
+  border: none;
+  padding: 18px;
+  border-radius: 14px;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 800;
+  text-transform: uppercase;
+  margin-top: 10px;
+  box-shadow: 0 4px 15px rgba(255, 109, 0, 0.3);
+  transition: transform 0.1s;
+}
+.btn-primary:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================================================
+   Game Area & Layout
+   ========================================================================== */
+.game-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.column {
+  flex: 1;
+  min-width: 100%;
+  background-color: var(--bg-card);
+  border-radius: 20px;
+  padding: 20px;
+  border: 1px solid var(--border);
+}
+@media (min-width: 768px) {
+  .column {
+    min-width: calc(50% - 16px);
+  }
+}
+
+.column-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px; /* Pridaná medzera */
+  flex-wrap: wrap; /* Umožní tlačidlu zoskočiť na nový riadok, ak nie je miesto */
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+
+.btn-copy {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+  border: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+  /* Implementovaná úprava paddingu podľa tvojich inštrukcií */
+  padding-right: 20px;
+}
+.btn-copy:hover,
+.btn-copy:active {
+  background-color: var(--accent);
+  color: #000;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 18px;
+}
+.list li {
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.list li:last-child {
+  border-bottom: none;
+}
+
+/* ==========================================================================
+   Toast Notification
+   ========================================================================== */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background-color: var(--accent);
+  color: #000;
+  padding: 12px 24px;
+  border-radius: 30px;
+  font-weight: bold;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  box-shadow: 0 5px 15px rgba(255, 109, 0, 0.4);
+  z-index: 1000;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
