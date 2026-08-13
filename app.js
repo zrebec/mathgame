@@ -1,13 +1,17 @@
 /**
- * @fileoverview Hlavná aplikačná logika pre generátor matematických príkladov.
- * @version 1.1.0
+ * @fileoverview Logika hry s prísnou sanitizáciou a ochranou výsledkov.
+ * @version 1.2.2 (Fix: Dynamický výpočet hashu)
  */
 
 let currentProblems = [];
 let currentResults = [];
 
+// Tu si kedykoľvek zmeň heslo. Žiak ho v URL neuvidí.
+const TEACHER_PASSWORD = "ucitel"; 
+let VALID_PWD_HASH; 
+
 // ============================================================================
-// Generátory pseudo-náhodných čísel (PRNG)
+// Generátory pseudo-náhodných čísel (PRNG) a HASH
 // ============================================================================
 
 function xmur3(str) {
@@ -24,6 +28,9 @@ function xmur3(str) {
     };
 }
 
+// Skript si sám pri štarte presne vypočíta skutočný hash z tvojho hesla
+VALID_PWD_HASH = xmur3(TEACHER_PASSWORD)();
+
 function mulberry32(a) {
     return function() {
         a += 0x6D2B79F5;
@@ -36,7 +43,7 @@ function mulberry32(a) {
 }
 
 // ============================================================================
-// Pomocné funkcie pre logiku hry (zníženie Cognitive Complexity)
+// Pomocné funkcie pre výpočty
 // ============================================================================
 
 function getRand(rng, min, max) {
@@ -62,53 +69,103 @@ function isSubtraction(rng, opPref) {
 }
 
 // ============================================================================
-// Hlavná logika a UI interakcie
+// Rozdelená logika aplikácie (Extrahované pre zníženie komplexity)
 // ============================================================================
 
-document.getElementById('settings-form').addEventListener('submit', function(e) {
-    e.preventDefault();
-    
+/**
+ * Načíta a prísne sanitizuje všetky vstupy z formulára.
+ * Vyhodí chybu, ak je počet príkladov neplatný.
+ */
+function getSanitizedInputs() {
     const countInput = document.getElementById('count').value;
     const count = Number.parseInt(countInput, 10);
-
-    if (Number.isNaN(count) || count < 1) {
-        alert('Počet príkladov musí byť aspoň 1.');
-        return;
+    if (Number.isNaN(count) || count < 1 || count > 2000) {
+        throw new Error('Prosím, zadajte platný počet príkladov (od 1 do 2000).');
     }
 
-    const allowNegative = document.getElementById('allow-negative').checked;
-    const digitsPref = document.querySelector('input[name="digits"]:checked').value;
-    const opPref = document.querySelector('input[name="operation"]:checked').value;
-    const seedInput = document.getElementById('seed').value.trim();
+    const allowNegative = Boolean(document.getElementById('allow-negative').checked);
+    const allowedDigits = ['3', '4', 'mix'];
+    const allowedOps = ['sub', 'add', 'mix'];
+    
+    const domDigits = document.querySelector('input[name="digits"]:checked');
+    const domOp = document.querySelector('input[name="operation"]:checked');
+    
+    const digitsPref = (domDigits && allowedDigits.includes(domDigits.value)) ? domDigits.value : 'mix';
+    const opPref = (domOp && allowedOps.includes(domOp.value)) ? domOp.value : 'mix';
 
+    const rawSeed = document.getElementById('seed').value;
+    const rawPwd = document.getElementById('password').value;
+    
+    const seedInput = rawSeed.replace(/[^a-zA-Z0-9_-]/g, '').trim();
+    const pwdInput = rawPwd.replace(/[^a-zA-Z0-9_-]/g, '').trim();
+
+    return { count, allowNegative, digitsPref, opPref, seedInput, pwdInput };
+}
+
+/**
+ * Overí heslá, inicializuje generátor a upraví URL (zdieľanie).
+ */
+function setupStateAndUrl(inputs) {
     const url = new URL(window.location);
-    let rng;
+    let resultsUnlocked = false;
 
-    if (seedInput !== '') {
-        url.searchParams.set('seed', seedInput);
-        const seed = xmur3(seedInput)();
-        rng = mulberry32(seed);
+    // Kontrola hesla
+    if (inputs.pwdInput !== '') {
+        const computedHash = xmur3(inputs.pwdInput)();
+        if (computedHash === VALID_PWD_HASH) {
+            resultsUnlocked = true;
+            url.searchParams.set('pwd', computedHash);
+        } else {
+            alert('Nesprávne heslo pre výsledky. Zobrazia sa iba príklady.');
+            url.searchParams.delete('pwd');
+        }
+    } else {
+        url.searchParams.delete('pwd');
+    }
+
+    // Inicializácia Seed-u
+    let rng;
+    if (inputs.seedInput !== '') {
+        url.searchParams.set('seed', inputs.seedInput);
+        rng = mulberry32(xmur3(inputs.seedInput)());
     } else {
         url.searchParams.delete('seed');
         rng = Math.random;
     }
+    
     window.history.pushState({}, '', url);
+    return { rng, resultsUnlocked };
+}
+
+/**
+ * Pripraví DOM (ukáže hracie pole a vyčistí zoznamy).
+ */
+function prepareUI(resultsUnlocked) {
+    document.getElementById('results-column').style.display = resultsUnlocked ? 'block' : 'none';
+    document.getElementById('game-area').style.display = 'flex';
+    document.getElementById('share-btn').style.display = 'inline-flex';
 
     const problemsList = document.getElementById('problems-list');
     const resultsList = document.getElementById('results-list');
     problemsList.innerHTML = '';
     resultsList.innerHTML = '';
+    
+    return { problemsList, resultsList };
+}
+
+/**
+ * Samotný cyklus, ktorý generuje a vykresľuje matematické operácie.
+ */
+function generateProblems(inputs, rng, resultsUnlocked, uiElements) {
     currentProblems = [];
     currentResults = [];
 
-    document.getElementById('game-area').style.display = 'flex';
+    for (let i = 0; i < inputs.count; i++) {
+        const isSub = isSubtraction(rng, inputs.opPref);
+        let num1 = generateNumber(rng, inputs.digitsPref);
+        let num2 = generateNumber(rng, inputs.digitsPref);
 
-    for (let i = 0; i < count; i++) {
-        const isSub = isSubtraction(rng, opPref);
-        let num1 = generateNumber(rng, digitsPref);
-        let num2 = generateNumber(rng, digitsPref);
-
-        if (isSub && !allowNegative && num1 < num2) {
+        if (isSub && !inputs.allowNegative && num1 < num2) {
             const temp = num1;
             num1 = num2;
             num2 = temp;
@@ -120,24 +177,89 @@ document.getElementById('settings-form').addEventListener('submit', function(e) 
         currentProblems.push(`${i + 1})  ${num1} ${sign} ${num2} =`);
         currentResults.push(`${i + 1})  ${result}`);
 
+        // Bezpečné vykreslenie
         const liProblem = document.createElement('li');
-        liProblem.innerHTML = `<strong>${i + 1})</strong> &nbsp; ${num1} ${sign} ${num2} =`;
-        problemsList.appendChild(liProblem);
+        const strongProb = document.createElement('strong');
+        strongProb.textContent = `${i + 1}) `;
+        liProblem.appendChild(strongProb);
+        liProblem.append(`  ${num1} ${sign} ${num2} =`);
+        uiElements.problemsList.appendChild(liProblem);
 
-        const liResult = document.createElement('li');
-        liResult.innerHTML = `<strong>${i + 1})</strong> &nbsp; ${result}`;
-        resultsList.appendChild(liResult);
+        if (resultsUnlocked) {
+            const liResult = document.createElement('li');
+            const strongRes = document.createElement('strong');
+            strongRes.textContent = `${i + 1}) `;
+            liResult.appendChild(strongRes);
+            liResult.append(`  ${result}`);
+            uiElements.resultsList.appendChild(liResult);
+        }
     }
+}
+
+// ============================================================================
+// Hlavný riadiaci event listener (Dirigent)
+// ============================================================================
+
+document.getElementById('settings-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    let inputs;
+    try {
+        inputs = getSanitizedInputs();
+    } catch (error) {
+        alert(error.message);
+        return; // Zastavenie ak zlyhala sanitizácia/validácia
+    }
+
+    const { rng, resultsUnlocked } = setupStateAndUrl(inputs);
+    const uiElements = prepareUI(resultsUnlocked);
+    
+    generateProblems(inputs, rng, resultsUnlocked, uiElements);
 });
 
-// Inicializácia zo zdieľanej URL pri načítaní stránky
+// ============================================================================
+// Zdieľanie, Inicializácia a Schránka
+// ============================================================================
+
 window.addEventListener('DOMContentLoaded', () => {
     const urlParams = new URLSearchParams(window.location.search);
     const seedFromUrl = urlParams.get('seed');
+    const pwdHashFromUrl = Number.parseInt(urlParams.get('pwd'), 10);
     
+    // Porovnáme hash z URL so skutočne vypočítaným hashom
+    if (!Number.isNaN(pwdHashFromUrl) && pwdHashFromUrl === VALID_PWD_HASH) {
+        // Automaticky doplníme tvoje heslo z premennej
+        document.getElementById('password').value = TEACHER_PASSWORD; 
+    }
+
     if (seedFromUrl) {
         document.getElementById('seed').value = seedFromUrl;
         document.getElementById('play-btn').click();
+    }
+});
+
+document.getElementById('share-btn').addEventListener('click', async () => {
+    const studentUrl = new URL(window.location);
+    studentUrl.searchParams.delete('pwd');
+    const finalUrl = studentUrl.toString();
+
+    if (navigator.share) {
+        try {
+            await navigator.share({
+                title: 'Matematika - Vyrieš tieto príklady!',
+                text: 'Klikni na odkaz a vypočítaj pripravené príklady.',
+                url: finalUrl
+            });
+        } catch (err) {
+            console.log('Zdieľanie zrušené používateľom.');
+        }
+    } else {
+        navigator.clipboard.writeText(finalUrl).then(() => {
+            const toast = document.getElementById('toast');
+            toast.textContent = 'Odkaz pre žiaka bol skopírovaný!';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        });
     }
 });
 
@@ -148,10 +270,10 @@ function copyToClipboard(type) {
 
     navigator.clipboard.writeText(textToCopy).then(() => {
         const toast = document.getElementById('toast');
+        toast.textContent = 'Skopírované!';
         toast.classList.add('show');
         setTimeout(() => toast.classList.remove('show'), 2000);
     }).catch(err => {
-        console.error('Kopírovanie zlyhalo', err);
         alert('Kopírovanie zlyhalo. Skontroluj oprávnenia prehliadača.');
     });
 }
