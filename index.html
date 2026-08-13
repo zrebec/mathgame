@@ -2,32 +2,48 @@
 <html lang="sk">
   <head>
     <meta charset="UTF-8" />
-    <!-- Meta tag pre mobily a PWA -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes" />
     <meta name="theme-color" content="#121212" />
-    <title>Matematika v1.0.0</title>
+    <title>Matematika v1.2.0</title>
 
-    <!-- Nalinkovanie PWA manifestu a ikony -->
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-
-    <!-- Externý štýl -->
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <div class="container">
-      <h1>Matematika <span style="font-size: 12px; color: var(--text-muted)">v1.0.0</span></h1>
+      <div class="header-actions">
+        <h1>Matematika <span style="font-size: 12px; color: var(--text-muted)">v1.2.0</span></h1>
+        <!-- Nové tlačidlo zdieľať -->
+        <button id="share-btn" class="btn-share" style="display: none">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          Zdieľať žiakovi
+        </button>
+      </div>
 
       <div class="card">
         <form id="settings-form">
           <div class="form-group">
             <label for="count">1. Počet príkladov</label>
-            <input type="number" id="count" value="10" min="1" required />
+            <input type="number" id="count" value="10" min="1" max="1000" required />
           </div>
 
           <div class="form-group">
-            <label class="checkbox-label" for="allow-negative">
+            <label class="checkbox-label">
               <input type="checkbox" id="allow-negative" />
               <span>2. Výsledky môžu byť do mínusu</span>
             </label>
@@ -35,7 +51,6 @@
 
           <div class="form-group">
             <label for="digits">3. Rozsah čísel (80% šanca)</label>
-            <!-- Zmena: Skrátené texty pre lepšie zobrazenie na mobiloch vedľa seba -->
             <div class="chip-group">
               <label class="chip-label"><input type="radio" name="digits" value="3" checked /> 3-ciferné</label>
               <label class="chip-label"><input type="radio" name="digits" value="4" /> 4-ciferné</label>
@@ -52,8 +67,14 @@
             </div>
           </div>
 
+          <!-- Nová sekcia pre ochranu výsledkov -->
           <div class="form-group">
-            <label for="seed">5. Vlastný Seed (voliteľné)</label>
+            <label for="password">5. Heslo pre zobrazenie výsledkov (voliteľné)</label>
+            <input type="text" id="password" placeholder="Pre učiteľa..." />
+          </div>
+
+          <div class="form-group">
+            <label for="seed">6. Vlastný Seed (voliteľné)</label>
             <input type="text" id="seed" placeholder="Napr. tajneSlovo123" />
           </div>
 
@@ -70,7 +91,8 @@
           <ul id="problems-list" class="list"></ul>
         </div>
 
-        <div class="column">
+        <!-- Pridané ID pre stĺpec s výsledkami pre jednoduché skrývanie -->
+        <div class="column" id="results-column">
           <div class="column-header">
             <h2>Výsledky</h2>
             <button class="btn-copy" onclick="copyToClipboard('results-list')">Kopírovať</button>
@@ -82,15 +104,11 @@
 
     <div id="toast" class="toast">Skopírované!</div>
 
-    <!-- Externý skript a registrácia Service Workera pre PWA -->
     <script src="app.js"></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker
-            .register("./service-worker.js")
-            .then((reg) => console.log("SW zaregistrovaný", reg.scope))
-            .catch((err) => console.error("SW registrácia zlyhala", err));
+          navigator.serviceWorker.register("./service-worker.js").catch((err) => console.error("SW zlyhal", err));
         });
       }
     </script>
