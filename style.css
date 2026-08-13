@@ -1,6 +1,6 @@
 /**
- * Matematika CSS - v1.0.0
- * Hlavná farebná schéma je prispôsobená pre tmavý režim a OLED displeje.
+ * Matematika CSS
+ * The primary color scheme is optimized for dark mode and OLED displays.
  */
 
 :root {
@@ -35,6 +35,8 @@ body {
   padding: 16px;
   line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .container {
@@ -95,23 +97,23 @@ input[type="text"]:focus {
   border-color: var(--accent);
 }
 
-/* --- ČIPY (Segmented Controls) - upravené na GRID pre 3 stĺpce --- */
+/* --- CHIPS (Segmented Controls) - adapted to a 3-column GRID --- */
 .chip-group {
   display: grid;
-  grid-template-columns: repeat(3, 1fr); /* Garantuje 3 rovnaké stĺpce aj na mobile */
-  gap: 8px; /* Menšia medzera kvôli priestoru na mobile */
+  grid-template-columns: repeat(3, 1fr); /* Ensures 3 equal columns even on mobile */
+  gap: 8px; /* Smaller gap to save space on mobile */
 }
 
 .chip-label {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px 4px; /* Menší padding na šírku */
+  padding: 14px 4px;
   background-color: var(--bg-main);
   border: 2px solid var(--border);
   border-radius: 12px;
   cursor: pointer;
-  font-size: 14px; /* O niečo menší font */
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-main);
   transition: all 0.2s;
@@ -196,8 +198,8 @@ input[type="text"]:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px; /* Pridaná medzera */
-  flex-wrap: wrap; /* Umožní tlačidlu zoskočiť na nový riadok, ak nie je miesto */
+  gap: 10px; /* Added space */
+  flex-wrap: wrap; /* Allows the button to wrap to a new line if there isn't enough space */
   border-bottom: 2px solid var(--border);
   padding-bottom: 16px;
   margin-bottom: 16px;
@@ -213,7 +215,6 @@ input[type="text"]:focus {
   cursor: pointer;
   font-size: 14px;
   transition: all 0.2s;
-  /* Implementovaná úprava paddingu podľa tvojich inštrukcií */
   padding-right: 20px;
 }
 .btn-copy:hover,
@@ -228,6 +229,8 @@ input[type="text"]:focus {
   margin: 0;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 18px;
+  -webkit-user-select: text;
+  user-select: text;
 }
 .list li {
   padding: 12px 0;
@@ -261,16 +264,20 @@ input[type="text"]:focus {
   transform: translateX(-50%) translateY(0);
 }
 
-
 /* ==========================================================================
-   Mobile optimlization and share button
+   Mobile optimization and share button
    ========================================================================== */
 
-/* Remove the 300-millisecond delay when tapping on touch controls */
+/* Eliminating the 300-millisecond delay when tapping on touch controls */
 button,
 input,
 label {
   touch-action: manipulation;
+}
+
+button,
+a {
+  -webkit-touch-callout: none;
 }
 
 /* Hover effects are applied only on devices that have a mouse (not on touchscreens) */
