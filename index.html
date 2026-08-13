@@ -4,7 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes" />
     <meta name="theme-color" content="#121212" />
-    <title>Matematika v1.2.0</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Matematika v1.2.2</title>
 
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
@@ -14,8 +16,8 @@
   <body>
     <div class="container">
       <div class="header-actions">
-        <h1>Matematika <span style="font-size: 12px; color: var(--text-muted)">v1.2.0</span></h1>
-        <!-- Nové tlačidlo zdieľať -->
+        <h1>Matematika <span style="font-size: 12px; color: var(--text-muted)">v1.2.2</span></h1>
+        <!-- Share button -->
         <button id="share-btn" class="btn-share" style="display: none">
           <svg
             viewBox="0 0 24 24"
@@ -67,7 +69,7 @@
             </div>
           </div>
 
-          <!-- Nová sekcia pre ochranu výsledkov -->
+          <!-- New section for result protection -->
           <div class="form-group">
             <label for="password">5. Heslo pre zobrazenie výsledkov (voliteľné)</label>
             <input type="text" id="password" placeholder="Pre učiteľa..." />
@@ -91,7 +93,7 @@
           <ul id="problems-list" class="list"></ul>
         </div>
 
-        <!-- Pridané ID pre stĺpec s výsledkami pre jednoduché skrývanie -->
+        <!-- Added an ID for the results column to make it easy to hide -->
         <div class="column" id="results-column">
           <div class="column-header">
             <h2>Výsledky</h2>
@@ -108,7 +110,7 @@
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./service-worker.js").catch((err) => console.error("SW zlyhal", err));
+          navigator.serviceWorker.register("./service-worker.js").catch((err) => console.error("SW failed", err));
         });
       }
     </script>
