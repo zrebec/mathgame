@@ -260,3 +260,57 @@ input[type="text"]:focus {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+
+/* ==========================================================================
+   Mobile optimlization and share button
+   ========================================================================== */
+
+/* Remove the 300-millisecond delay when tapping on touch controls */
+button,
+input,
+label {
+  touch-action: manipulation;
+}
+
+/* Hover effects are applied only on devices that have a mouse (not on touchscreens) */
+@media (hover: hover) {
+  .btn-copy:hover {
+    background-color: var(--accent);
+    color: #000;
+  }
+  .btn-share:hover {
+    background-color: var(--border);
+  }
+}
+
+.header-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.header-actions h1 {
+  margin-bottom: 0;
+}
+
+.btn-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background-color: transparent;
+  color: var(--accent);
+  border: 2px solid var(--border);
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-share svg {
+  width: 20px;
+  height: 20px;
+}
