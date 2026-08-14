@@ -1,14 +1,25 @@
 /**
- * @fileoverview Logika hry s prísnou sanitizáciou a ochranou výsledkov.
- * @version 1.2.2 (Fix: Dynamický výpočet hashu)
+ * @fileoverview Logika hry, deterministické generovanie a zdieľanie stavu cez URL.
+ * @version 1.3.0
  */
 
 let currentProblems = [];
 let currentResults = [];
+let lastGeneratedUrl = null;
 
-// Tu si kedykoľvek zmeň heslo. Žiak ho v URL neuvidí.
-const TEACHER_PASSWORD = "ucitel"; 
-let VALID_PWD_HASH; 
+// Tu si kedykoľvek zmeň heslo. Žiaci ho v zdieľanom URL neuvidia.
+const TEACHER_PASSWORD = 'ucitel';
+let VALID_PWD_HASH;
+
+const MAX_PROBLEM_COUNT = 1000;
+const DEFAULT_SETTINGS = Object.freeze({
+    count: 10,
+    allowNegative: false,
+    digitsPref: '3',
+    opPref: 'sub'
+});
+const ALLOWED_DIGITS = ['3', '4', 'mix'];
+const ALLOWED_OPERATIONS = ['sub', 'add', 'mix'];
 
 // ============================================================================
 // Generátory pseudo-náhodných čísel (PRNG) a HASH
@@ -28,7 +39,6 @@ function xmur3(str) {
     };
 }
 
-// Skript si sám pri štarte presne vypočíta skutočný hash z tvojho hesla
 VALID_PWD_HASH = xmur3(TEACHER_PASSWORD)();
 
 function mulberry32(a) {
@@ -40,6 +50,23 @@ function mulberry32(a) {
         t ^= t >>> 14;
         return (t >>> 0) / 4294967296;
     };
+}
+
+function createRandomSeed() {
+    const bytes = new Uint8Array(16);
+
+    if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
+        globalThis.crypto.getRandomValues(bytes);
+    } else {
+        // Staršie prehliadače: seed ostane reprodukovateľný po zapísaní do URL.
+        const now = typeof performance === 'undefined' ? 0 : performance.now();
+        const fallback = xmur3(`${Date.now()}-${now}-${Math.random()}`);
+        for (let i = 0; i < bytes.length; i++) {
+            bytes[i] = fallback() & 0xff;
+        }
+    }
+
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 // ============================================================================
@@ -69,93 +96,151 @@ function isSubtraction(rng, opPref) {
 }
 
 // ============================================================================
-// Rozdelená logika aplikácie (Extrahované pre zníženie komplexity)
+// Stav formulára a URL
 // ============================================================================
 
+function sanitizeToken(value) {
+    return String(value ?? '').replace(/[^a-zA-Z0-9_-]/g, '').trim();
+}
+
+function getValidCount(value, fallback = DEFAULT_SETTINGS.count) {
+    if (value === null || !/^\d+$/.test(String(value))) return fallback;
+
+    const count = Number(value);
+    return Number.isInteger(count) && count >= 1 && count <= MAX_PROBLEM_COUNT
+        ? count
+        : fallback;
+}
+
+function getUrlInputs(url) {
+    const count = getValidCount(url.searchParams.get('count'));
+    const rawDigits = url.searchParams.get('digits');
+    const rawOperation = url.searchParams.get('op');
+    const rawNegative = url.searchParams.get('negative');
+    const seedInput = sanitizeToken(url.searchParams.get('seed'));
+    const hasTeacherAccess = url.searchParams.get('pwd') === String(VALID_PWD_HASH);
+
+    const digitsPref = ALLOWED_DIGITS.includes(rawDigits)
+        ? rawDigits
+        : DEFAULT_SETTINGS.digitsPref;
+    const opPref = ALLOWED_OPERATIONS.includes(rawOperation)
+        ? rawOperation
+        : DEFAULT_SETTINGS.opPref;
+    const allowNegative = rawNegative === '1'
+        ? true
+        : rawNegative === '0'
+            ? false
+            : DEFAULT_SETTINGS.allowNegative;
+
+    return {
+        inputs: {
+            count,
+            allowNegative,
+            digitsPref,
+            opPref,
+            seedInput,
+            pwdInput: hasTeacherAccess ? TEACHER_PASSWORD : ''
+        },
+        shouldAutoStart: seedInput !== ''
+    };
+}
+
+function selectRadio(name, value) {
+    const input = document.querySelector(`input[name="${name}"][value="${value}"]`);
+    if (input) input.checked = true;
+}
+
+function applyInputsToForm(inputs) {
+    document.getElementById('count').value = String(inputs.count);
+    document.getElementById('allow-negative').checked = inputs.allowNegative;
+    document.getElementById('seed').value = inputs.seedInput;
+    document.getElementById('password').value = inputs.pwdInput;
+    selectRadio('digits', inputs.digitsPref);
+    selectRadio('operation', inputs.opPref);
+}
+
 /**
- * Načíta a prísne sanitizuje všetky vstupy z formulára.
+ * Načíta a sanitizuje všetky vstupy z formulára.
  * Vyhodí chybu, ak je počet príkladov neplatný.
  */
 function getSanitizedInputs() {
     const countInput = document.getElementById('count').value;
-    const count = Number.parseInt(countInput, 10);
-    if (Number.isNaN(count) || count < 1 || count > 2000) {
-        throw new Error('Prosím, zadajte platný počet príkladov (od 1 do 2000).');
+    const count = Number(countInput);
+    if (!Number.isInteger(count) || count < 1 || count > MAX_PROBLEM_COUNT) {
+        throw new Error(`Prosím, zadajte platný počet príkladov (od 1 do ${MAX_PROBLEM_COUNT}).`);
     }
 
     const allowNegative = Boolean(document.getElementById('allow-negative').checked);
-    const allowedDigits = ['3', '4', 'mix'];
-    const allowedOps = ['sub', 'add', 'mix'];
-    
     const domDigits = document.querySelector('input[name="digits"]:checked');
-    const domOp = document.querySelector('input[name="operation"]:checked');
-    
-    const digitsPref = (domDigits && allowedDigits.includes(domDigits.value)) ? domDigits.value : 'mix';
-    const opPref = (domOp && allowedOps.includes(domOp.value)) ? domOp.value : 'mix';
-
-    const rawSeed = document.getElementById('seed').value;
-    const rawPwd = document.getElementById('password').value;
-    
-    const seedInput = rawSeed.replace(/[^a-zA-Z0-9_-]/g, '').trim();
-    const pwdInput = rawPwd.replace(/[^a-zA-Z0-9_-]/g, '').trim();
+    const domOperation = document.querySelector('input[name="operation"]:checked');
+    const digitsPref = domDigits && ALLOWED_DIGITS.includes(domDigits.value)
+        ? domDigits.value
+        : DEFAULT_SETTINGS.digitsPref;
+    const opPref = domOperation && ALLOWED_OPERATIONS.includes(domOperation.value)
+        ? domOperation.value
+        : DEFAULT_SETTINGS.opPref;
+    const seedInput = sanitizeToken(document.getElementById('seed').value);
+    const pwdInput = sanitizeToken(document.getElementById('password').value);
 
     return { count, allowNegative, digitsPref, opPref, seedInput, pwdInput };
 }
 
-/**
- * Overí heslá, inicializuje generátor a upraví URL (zdieľanie).
- */
-function setupStateAndUrl(inputs) {
-    const url = new URL(window.location);
-    let resultsUnlocked = false;
+function resolveSeed(inputs, forceNewSeed) {
+    if (!forceNewSeed && inputs.seedInput !== '') return inputs;
 
-    // Kontrola hesla
-    if (inputs.pwdInput !== '') {
-        const computedHash = xmur3(inputs.pwdInput)();
-        if (computedHash === VALID_PWD_HASH) {
-            resultsUnlocked = true;
-            url.searchParams.set('pwd', computedHash);
-        } else {
-            alert('Nesprávne heslo pre výsledky. Zobrazia sa iba príklady.');
-            url.searchParams.delete('pwd');
-        }
+    let seedInput;
+    do {
+        seedInput = createRandomSeed();
+    } while (seedInput === inputs.seedInput);
+
+    return { ...inputs, seedInput };
+}
+
+function verifyResultsAccess(pwdInput) {
+    if (pwdInput === '') return false;
+    if (xmur3(pwdInput)() === VALID_PWD_HASH) return true;
+
+    alert('Nesprávne heslo pre výsledky. Zobrazia sa iba príklady.');
+    return false;
+}
+
+function writeStateToUrl(inputs, resultsUnlocked) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('seed', inputs.seedInput);
+    url.searchParams.set('count', String(inputs.count));
+    url.searchParams.set('digits', inputs.digitsPref);
+    url.searchParams.set('op', inputs.opPref);
+    url.searchParams.set('negative', inputs.allowNegative ? '1' : '0');
+
+    if (resultsUnlocked) {
+        url.searchParams.set('pwd', String(VALID_PWD_HASH));
     } else {
         url.searchParams.delete('pwd');
     }
 
-    // Inicializácia Seed-u
-    let rng;
-    if (inputs.seedInput !== '') {
-        url.searchParams.set('seed', inputs.seedInput);
-        rng = mulberry32(xmur3(inputs.seedInput)());
-    } else {
-        url.searchParams.delete('seed');
-        rng = Math.random;
-    }
-    
-    window.history.pushState({}, '', url);
-    return { rng, resultsUnlocked };
+    window.history.replaceState({}, '', url);
+    lastGeneratedUrl = url.toString();
 }
 
-/**
- * Pripraví DOM (ukáže hracie pole a vyčistí zoznamy).
- */
+// ============================================================================
+// Vykreslenie hry
+// ============================================================================
+
 function prepareUI(resultsUnlocked) {
     document.getElementById('results-column').style.display = resultsUnlocked ? 'block' : 'none';
     document.getElementById('game-area').style.display = 'flex';
     document.getElementById('share-btn').style.display = 'inline-flex';
+    document.getElementById('new-problems-btn').style.display = 'inline-flex';
+    document.getElementById('form-actions').classList.add('has-secondary');
 
     const problemsList = document.getElementById('problems-list');
     const resultsList = document.getElementById('results-list');
     problemsList.innerHTML = '';
     resultsList.innerHTML = '';
-    
+
     return { problemsList, resultsList };
 }
 
-/**
- * Samotný cyklus, ktorý generuje a vykresľuje matematické operácie.
- */
 function generateProblems(inputs, rng, resultsUnlocked, uiElements) {
     currentProblems = [];
     currentResults = [];
@@ -172,74 +257,71 @@ function generateProblems(inputs, rng, resultsUnlocked, uiElements) {
         }
 
         const sign = isSub ? '-' : '+';
-        const result = isSub ? (num1 - num2) : (num1 + num2);
+        const result = isSub ? num1 - num2 : num1 + num2;
 
         currentProblems.push(`${i + 1})  ${num1} ${sign} ${num2} =`);
         currentResults.push(`${i + 1})  ${result}`);
 
-        // Bezpečné vykreslenie
         const liProblem = document.createElement('li');
-        const strongProb = document.createElement('strong');
-        strongProb.textContent = `${i + 1}) `;
-        liProblem.appendChild(strongProb);
+        const strongProblem = document.createElement('strong');
+        strongProblem.textContent = `${i + 1}) `;
+        liProblem.appendChild(strongProblem);
         liProblem.append(`  ${num1} ${sign} ${num2} =`);
         uiElements.problemsList.appendChild(liProblem);
 
         if (resultsUnlocked) {
             const liResult = document.createElement('li');
-            const strongRes = document.createElement('strong');
-            strongRes.textContent = `${i + 1}) `;
-            liResult.appendChild(strongRes);
+            const strongResult = document.createElement('strong');
+            strongResult.textContent = `${i + 1}) `;
+            liResult.appendChild(strongResult);
             liResult.append(`  ${result}`);
             uiElements.resultsList.appendChild(liResult);
         }
     }
 }
 
-// ============================================================================
-// Hlavný riadiaci event listener (Dirigent)
-// ============================================================================
-
-document.getElementById('settings-form').addEventListener('submit', function(e) {
-    e.preventDefault();
-    
+function runGame(forceNewSeed = false) {
     let inputs;
     try {
-        inputs = getSanitizedInputs();
+        inputs = resolveSeed(getSanitizedInputs(), forceNewSeed);
     } catch (error) {
         alert(error.message);
-        return; // Zastavenie ak zlyhala sanitizácia/validácia
+        return;
     }
 
-    const { rng, resultsUnlocked } = setupStateAndUrl(inputs);
+    applyInputsToForm(inputs);
+    const resultsUnlocked = verifyResultsAccess(inputs.pwdInput);
+    writeStateToUrl(inputs, resultsUnlocked);
+
+    const rng = mulberry32(xmur3(inputs.seedInput)());
     const uiElements = prepareUI(resultsUnlocked);
-    
     generateProblems(inputs, rng, resultsUnlocked, uiElements);
+}
+
+// ============================================================================
+// Ovládanie, inicializácia a zdieľanie
+// ============================================================================
+
+document.getElementById('settings-form').addEventListener('submit', event => {
+    event.preventDefault();
+    runGame(false);
 });
 
-// ============================================================================
-// Zdieľanie, Inicializácia a Schránka
-// ============================================================================
+document.getElementById('new-problems-btn').addEventListener('click', () => {
+    runGame(true);
+});
 
 window.addEventListener('DOMContentLoaded', () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const seedFromUrl = urlParams.get('seed');
-    const pwdHashFromUrl = Number.parseInt(urlParams.get('pwd'), 10);
-    
-    // Porovnáme hash z URL so skutočne vypočítaným hashom
-    if (!Number.isNaN(pwdHashFromUrl) && pwdHashFromUrl === VALID_PWD_HASH) {
-        // Automaticky doplníme tvoje heslo z premennej
-        document.getElementById('password').value = TEACHER_PASSWORD; 
-    }
+    const { inputs, shouldAutoStart } = getUrlInputs(new URL(window.location.href));
+    applyInputsToForm(inputs);
 
-    if (seedFromUrl) {
-        document.getElementById('seed').value = seedFromUrl;
-        document.getElementById('play-btn').click();
-    }
+    if (shouldAutoStart) runGame(false);
 });
 
 document.getElementById('share-btn').addEventListener('click', async () => {
-    const studentUrl = new URL(window.location);
+    if (!lastGeneratedUrl) return;
+
+    const studentUrl = new URL(lastGeneratedUrl);
     studentUrl.searchParams.delete('pwd');
     const finalUrl = studentUrl.toString();
 
@@ -250,22 +332,25 @@ document.getElementById('share-btn').addEventListener('click', async () => {
                 text: 'Klikni na odkaz a vypočítaj pripravené príklady.',
                 url: finalUrl
             });
-        } catch (err) {
+        } catch (error) {
             console.log('Zdieľanie zrušené používateľom.');
         }
-    } else {
-        navigator.clipboard.writeText(finalUrl).then(() => {
-            const toast = document.getElementById('toast');
-            toast.textContent = 'Odkaz pre žiaka bol skopírovaný!';
-            toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 2000);
-        });
+        return;
     }
+
+    navigator.clipboard.writeText(finalUrl).then(() => {
+        const toast = document.getElementById('toast');
+        toast.textContent = 'Odkaz pre žiaka bol skopírovaný!';
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2000);
+    }).catch(() => {
+        alert('Kopírovanie odkazu zlyhalo. Skontroluj oprávnenia prehliadača.');
+    });
 });
 
 function copyToClipboard(type) {
-    const textToCopy = type === 'problems-list' 
-        ? currentProblems.join('\n') 
+    const textToCopy = type === 'problems-list'
+        ? currentProblems.join('\n')
         : currentResults.join('\n');
 
     navigator.clipboard.writeText(textToCopy).then(() => {
@@ -273,7 +358,7 @@ function copyToClipboard(type) {
         toast.textContent = 'Skopírované!';
         toast.classList.add('show');
         setTimeout(() => toast.classList.remove('show'), 2000);
-    }).catch(err => {
+    }).catch(() => {
         alert('Kopírovanie zlyhalo. Skontroluj oprávnenia prehliadača.');
     });
 }

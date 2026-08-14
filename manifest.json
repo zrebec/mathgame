@@ -1,7 +1,7 @@
 {
   "name": "Matematika - Sčítanie a odčitanie",
   "short_name": "Matematika",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "Nástroj na generovanie príkladov pod sebou. Učitelia môžu generovať príklady pre žiakov a zdieľať ich.",
   "start_url": "./index.html",
   "display": "standalone",

@@ -164,12 +164,47 @@ input[type="text"]:focus {
   font-size: 18px;
   font-weight: 800;
   text-transform: uppercase;
-  margin-top: 10px;
   box-shadow: 0 4px 15px rgba(255, 109, 0, 0.3);
   transition: transform 0.1s;
 }
 .btn-primary:active {
   transform: scale(0.97);
+}
+
+.form-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.btn-secondary {
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  padding: 16px;
+  border-radius: 14px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 800;
+  text-transform: uppercase;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.1s;
+}
+
+.btn-secondary:active {
+  transform: scale(0.97);
+}
+
+@media (min-width: 600px) {
+  .form-actions.has-secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* ==========================================================================
@@ -288,6 +323,10 @@ a {
   }
   .btn-share:hover {
     background-color: var(--border);
+  }
+  .btn-secondary:hover {
+    background-color: var(--accent);
+    color: #000;
   }
 }
 
