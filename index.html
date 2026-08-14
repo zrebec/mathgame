@@ -8,10 +8,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Matematika v1.3.0</title>
 
-    <link rel="manifest" href="manifest.json" />
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div class="container">
@@ -93,7 +93,7 @@
         <div class="column">
           <div class="column-header">
             <h2>Príklady</h2>
-            <button class="btn-copy" onclick="copyToClipboard('problems-list')">Kopírovať</button>
+            <button type="button" id="copy-problems-btn" class="btn-copy">Kopírovať</button>
           </div>
           <ul id="problems-list" class="list"></ul>
         </div>
@@ -102,7 +102,7 @@
         <div class="column" id="results-column">
           <div class="column-header">
             <h2>Výsledky</h2>
-            <button class="btn-copy" onclick="copyToClipboard('results-list')">Kopírovať</button>
+            <button type="button" id="copy-results-btn" class="btn-copy">Kopírovať</button>
           </div>
           <ul id="results-list" class="list"></ul>
         </div>
@@ -111,13 +111,6 @@
 
     <div id="toast" class="toast">Skopírované!</div>
 
-    <script src="app.js"></script>
-    <script>
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./service-worker.js").catch((err) => console.error("SW failed", err));
-        });
-      }
-    </script>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

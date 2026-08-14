@@ -15,9 +15,9 @@ Jednoduchá a rýchla PWA (Progressive Web App) aplikácia na generovanie matema
 
 1. Zadajte požadovaný počet príkladov a pravdepodobnosti operácií/cifier.
 2. Voliteľne vložte vlastný **Seed**. Ak ho necháte prázdny, aplikácia ho vytvorí automaticky.
-3. Zadajte **Heslo pre výsledky** (predvolené heslo je `ucitel`). Ak heslo nezadáte, vygenerujú sa len príklady bez výsledkov.
+3. Zadajte **Heslo pre výsledky** (predvolené heslo je `ucitel`). Odomkne výsledky iba pre práve vytvorenú sadu v aktuálnej karte; pole sa následne vymaže a heslo ani jeho hash sa nezapisujú do URL.
 4. Kliknite na **Generovať a Hrať**. URL sa doplní o Seed aj všetky nastavenia.
-5. Kliknite na **Zdieľať žiakovi**. Žiakovi sa po otvorení odkazu príklady zobrazia automaticky; parameter `pwd` sa zo zdieľaného odkazu odstráni.
+5. Kliknite na **Zdieľať žiakovi**. Žiakovi sa po otvorení odkazu príklady zobrazia automaticky bez výsledkov.
 6. Ak chcete pri rovnakých nastaveniach inú sadu, kliknite na **Daj nové príklady**.
 
 Príklad úplného odkazu:
@@ -25,6 +25,31 @@ Príklad úplného odkazu:
 ```text
 ?seed=abc123&count=10&digits=3&op=sub&negative=0
 ```
+
+## 💻 Lokálny vývoj
+
+Projekt používa Node.js 24 LTS, npm, Vite a strict TypeScript. Po naklonovaní repozitára spustite:
+
+```bash
+npm ci
+npm run dev
+```
+
+Kontroly projektu:
+
+```bash
+npm run typecheck
+npm test
+npx playwright install chromium
+npm run test:e2e
+npm run build
+```
+
+- `src/` obsahuje TypeScript logiku a štýly aplikácie.
+- `tests/` obsahuje rýchle Vitest unit testy deterministického generátora a URL stavu.
+- `e2e/` obsahuje základné Playwright smoke testy v Chromiu.
+- `public/` obsahuje manifest, ikony a existujúci service worker.
+- `dist/` vznikne produkčným buildom a neukladá sa do Gitu.
 
 ## 🛠️ Architektúra a Bezpečnosť
 

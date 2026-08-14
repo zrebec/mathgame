@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'matematika-v';
-const CACHE_NAME = `${CACHE_PREFIX}1.3.0`;
+const CACHE_NAME = `${CACHE_PREFIX}1.3.0-ts2`;
 const SCOPE_URL = new URL(self.registration.scope);
 const INDEX_URL = new URL('index.html', SCOPE_URL);
 const APP_SHELL_URLS = [
