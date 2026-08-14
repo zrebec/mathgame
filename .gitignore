@@ -3,3 +3,6 @@ dist/
 playwright-report/
 test-results/
 .DS_Store
+
+# Súkromné lokálne pracovné poznámky
+docs/plan-na-zajtra.sk.md
